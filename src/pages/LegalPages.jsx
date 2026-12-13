@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { sendContactMessage } from '../api/mindleApi';
 
 function LegalShell({ eyebrow, title, onNavigate, children }) {
   return (
@@ -127,15 +128,24 @@ export function ContactPage({ onNavigate, onToast }) {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !message.trim()) {
       onToast?.('Please enter your email and message.', 'error');
       return;
     }
-    setSent(true);
-    onToast?.('Message noted! Thank you for reaching out.');
+    setSending(true);
+    try {
+      await sendContactMessage(email.trim(), message.trim());
+      setSent(true);
+      onToast?.('Message sent!');
+    } catch (err) {
+      onToast?.(err.message || 'Could not send message.', 'error');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -184,8 +194,8 @@ export function ContactPage({ onNavigate, onToast }) {
             />
           </div>
           <div>
-            <button type="submit" className="btn btn-primary btn-sm">
-              Send message
+            <button type="submit" className="btn btn-primary btn-sm" disabled={sending}>
+              {sending ? <span className="spinner" /> : 'Send message'}
             </button>
           </div>
         </form>

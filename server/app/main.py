@@ -87,6 +87,11 @@ class SubmitSetPayload(BaseModel):
     q2Answer: str
 
 
+class ContactPayload(BaseModel):
+    email: str
+    message: str
+
+
 @app.get("/")
 def root():
     return {"service": "mindle-api", "status": "ok"}
@@ -95,6 +100,24 @@ def root():
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/api/contact")
+def submit_contact(payload: ContactPayload, request: Request):
+    check_rate_limit(request)
+    email = sanitize_text(payload.email)[:120]
+    message = sanitize_text(payload.message)[:1000]
+    if "@" not in email or len(email) < 5:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if len(message) < 3:
+        raise HTTPException(status_code=400, detail="Please write a short message.")
+
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO contact_messages (email, message) VALUES (?, ?)",
+            (email, message),
+        )
+    return {"saved": True}
 
 
 @app.get("/api/mindle/today")
@@ -334,6 +357,10 @@ def get_admin_stats(request: Request, x_admin_key: str = Header(default="")):
             ("seed-%",),
         ).fetchall()
 
+        contact_rows = conn.execute(
+            "SELECT email, message, created_at FROM contact_messages ORDER BY id DESC LIMIT 15"
+        ).fetchall()
+
         return {
             "totalPlayers": players_row["cnt"] if players_row else 0,
             "totalQ1Answers": q1_count_row["cnt"] if q1_count_row else 0,
@@ -350,6 +377,14 @@ def get_admin_stats(request: Request, x_admin_key: str = Header(default="")):
                     "createdAt": str(r["created_at"]) if r["created_at"] else "",
                 }
                 for r in recent_rows
+            ],
+            "contactMessages": [
+                {
+                    "email": c["email"],
+                    "message": c["message"],
+                    "createdAt": str(c["created_at"]) if c["created_at"] else "",
+                }
+                for c in contact_rows
             ],
         }
 

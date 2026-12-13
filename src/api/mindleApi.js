@@ -73,6 +73,19 @@ export async function submitSetAnswers(mindleId, setNumber, playerName, q1Answer
   return res.json();
 }
 
+export async function sendContactMessage(email, message) {
+  const res = await fetch(`${API_BASE}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, message }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Could not send message.');
+  }
+  return res.json();
+}
+
 export async function fetchAdminMindles(adminKey) {
   const res = await fetch(`${API_BASE}/api/admin/mindles`, {
     headers: { 'X-Admin-Key': adminKey },

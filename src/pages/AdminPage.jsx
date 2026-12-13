@@ -202,6 +202,31 @@ export function AdminPage({ onNavigate, onToast }) {
                     ))}
                   </div>
                 )}
+
+                {stats.contactMessages?.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '6px' }}>
+                    <span className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
+                      CONTACT MESSAGES
+                    </span>
+                    {stats.contactMessages.map((msg, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          backgroundColor: 'var(--bg-primary)',
+                          border: '1px solid var(--border-subtle)',
+                          fontSize: '0.82rem',
+                        }}
+                      >
+                        <strong style={{ color: 'var(--accent-peach)' }}>{msg.email}</strong>
+                        <p className="text-muted" style={{ marginTop: '3px' }}>
+                          {msg.message}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             )}
 
