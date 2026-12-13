@@ -381,17 +381,27 @@ export function DailyExperimentPage({
               </div>
 
               <h1 className="heading-page" style={{ marginTop: '14px' }}>
-                Here&apos;s how your mind compared.
+                {setResults.q2Stats.isFirst
+                  ? 'You outsmarted the crowd.'
+                  : 'Great minds think a little too alike.'}
               </h1>
+              <p className="text-muted" style={{ marginTop: '6px', fontSize: '0.92rem' }}>
+                {setResults.q1Stats.resemblancePercent >= 25
+                  ? `Your first instinct matched ${setResults.q1Stats.resemblancePercent}% of players—`
+                  : `Only ${setResults.q1Stats.resemblancePercent}% shared your first instinct—`}
+                {setResults.q2Stats.isFirst
+                  ? `and nobody else on earth said "${setResults.q2}" yet.`
+                  : `and ${setResults.q2Stats.matchPercent}% of people beat you to "${setResults.q2}".`}
+              </p>
 
               {/* Section 1: Resemblance for First Prompt */}
               <div
                 style={{
                   marginTop: '24px',
-                  padding: '20px',
+                  padding: '22px',
                   borderRadius: 'var(--radius-md)',
                   backgroundColor: 'var(--bg-primary)',
-                  border: '1px solid var(--border-subtle)',
+                  border: '1px solid var(--accent-peach-border)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '14px',
@@ -399,21 +409,58 @@ export function DailyExperimentPage({
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span className="badge badge-peach">
-                    <Users size={12} /> First thought resemblance
+                    <Users size={12} /> First thought · Crowd match
                   </span>
-                  <span style={{ color: 'var(--accent-peach)', fontWeight: 700, fontSize: '0.95rem' }}>
-                    {setResults.q1Stats.resemblancePercent}% thought like you
+                  <span className="font-serif" style={{ color: 'var(--accent-peach)', fontWeight: 700, fontSize: '1.5rem', lineHeight: 1 }}>
+                    {setResults.q1Stats.resemblancePercent}%
                   </span>
                 </div>
 
-                <p className="font-serif" style={{ fontSize: '1.35rem' }}>
-                  &ldquo;{setResults.q1}&rdquo;
-                </p>
+                <div>
+                  <p className="font-serif" style={{ fontSize: '1.45rem', color: 'var(--text-primary)' }}>
+                    &ldquo;{setResults.q1}&rdquo;
+                  </p>
+                  <p style={{ fontSize: '0.92rem', color: 'var(--text-primary)', marginTop: '6px', fontWeight: 500 }}>
+                    {setResults.q1Stats.resemblancePercent >= 25
+                      ? `Right in the crowd — ${setResults.q1Stats.resemblancePercent}% of minds went straight to "${setResults.q1Stats.clusterLabel}".`
+                      : setResults.q1Stats.resemblancePercent >= 10
+                      ? `Not obvious, not alone — ${setResults.q1Stats.resemblancePercent}% landed in "${setResults.q1Stats.clusterLabel}".`
+                      : `Your mind took the side road — only ${setResults.q1Stats.resemblancePercent}% went here.`}
+                  </p>
+                </div>
 
-                <p className="text-muted" style={{ fontSize: '0.9rem' }}>
-                  Grouped under <strong>{setResults.q1Stats.clusterLabel}</strong> — shared by{' '}
-                  {setResults.q1Stats.resemblancePercent}% of {setResults.q1Stats.totalResponses} responses.
-                </p>
+                {/* Conversational contrast using real crowd words */}
+                {(setResults.q1Stats.mostCommonWords?.length >= 2) && (
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      backgroundColor: 'rgba(243, 200, 155, 0.07)',
+                      border: '1px solid rgba(243, 200, 155, 0.18)',
+                      fontSize: '0.86rem',
+                      color: 'var(--text-secondary)',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    Some thought of{' '}
+                    <strong style={{ color: 'var(--text-primary)' }}>
+                      &ldquo;{setResults.q1Stats.mostCommonWords[0].word}&rdquo;
+                    </strong>
+                    , while others went to{' '}
+                    <strong style={{ color: 'var(--text-primary)' }}>
+                      &ldquo;{setResults.q1Stats.mostCommonWords[1].word}&rdquo;
+                    </strong>
+                    {setResults.q1Stats.mostCommonWords[2] && (
+                      <>
+                        {' '}and{' '}
+                        <strong style={{ color: 'var(--text-primary)' }}>
+                          &ldquo;{setResults.q1Stats.mostCommonWords[2].word}&rdquo;
+                        </strong>
+                      </>
+                    )}
+                    .
+                  </div>
+                )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
                   <span className="text-subtle" style={{ fontSize: '0.75rem', fontWeight: 600 }}>
@@ -440,7 +487,7 @@ export function DailyExperimentPage({
               <div
                 style={{
                   marginTop: '16px',
-                  padding: '20px',
+                  padding: '22px',
                   borderRadius: 'var(--radius-md)',
                   backgroundColor: 'var(--bg-primary)',
                   border: `1px solid ${setResults.q2Stats.isFirst ? 'var(--accent-indigo-border)' : 'var(--accent-peach-border)'}`,
@@ -454,58 +501,72 @@ export function DailyExperimentPage({
                     <Sparkles size={12} /> Never comes to mind · Uniqueness
                   </span>
                   <span
+                    className="font-serif"
                     style={{
                       fontWeight: 700,
-                      fontSize: '0.9rem',
+                      fontSize: '1.45rem',
+                      lineHeight: 1,
                       color: setResults.q2Stats.isFirst ? 'var(--accent-indigo)' : 'var(--accent-peach)',
                     }}
                   >
-                    {setResults.q2Stats.isFirst
-                      ? '1st to give this word'
-                      : `Already taken · ${setResults.q2Stats.matchPercent}%`}
+                    {setResults.q2Stats.isFirst ? '#1 First!' : `${setResults.q2Stats.matchPercent}% match`}
                   </span>
                 </div>
 
-                <p className="font-serif" style={{ fontSize: '1.35rem' }}>
+                <p className="font-serif" style={{ fontSize: '1.45rem' }}>
                   &ldquo;{setResults.q2}&rdquo;
                 </p>
 
                 {setResults.q2Stats.isFirst ? (
                   <p style={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                    Out of <strong>{setResults.q2Stats.totalParticipants.toLocaleString()}</strong> people,{' '}
+                    Untouched! Out of <strong>{setResults.q2Stats.totalParticipants.toLocaleString()}</strong> minds,{' '}
                     <span style={{ color: 'var(--accent-indigo)', fontWeight: 600 }}>
-                      you were the very first to give this word.
+                      you were the very first person to say this.
                     </span>
                   </p>
                 ) : (
                   <p style={{ fontSize: '0.95rem', color: 'var(--text-primary)' }}>
-                    Not quite untouched!{' '}
+                    Caught!{' '}
                     <span style={{ color: 'var(--accent-peach)', fontWeight: 600 }}>
                       {setResults.q2Stats.matchPercent}% of people
                     </span>{' '}
-                    also gave &ldquo;{setResults.q2Stats.matchedPhrase || setResults.q2}&rdquo;.
+                    also wrote &ldquo;{setResults.q2Stats.matchedPhrase || setResults.q2}&rdquo;.
                   </p>
                 )}
 
-                {(setResults.q2Stats.mostUniqueWords?.length > 0 || setResults.q2Stats.outliers?.length > 0) && (
-                  <div style={{ marginTop: '6px', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)' }}>
-                    <span className="text-subtle" style={{ fontSize: '0.75rem', fontWeight: 600 }}>
-                      MOST UNIQUE WORDS (QUESTION 2):
-                    </span>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
-                      {(setResults.q2Stats.mostUniqueWords ||
-                        setResults.q2Stats.outliers.map((w) => ({ word: w, count: 1 }))
-                      ).map((item) => (
-                        <span key={item.word} className="badge badge-indigo">
-                          {item.word}
-                          <span style={{ opacity: 0.75, fontSize: '0.7rem' }}>
-                            · {item.count === 1 ? '1 person' : `${item.count} people`}
+                {(setResults.q2Stats.mostUniqueWords?.length > 0 || setResults.q2Stats.outliers?.length > 0) && (() => {
+                  const uniqueList =
+                    setResults.q2Stats.mostUniqueWords ||
+                    setResults.q2Stats.outliers.map((w) => ({ word: w, count: 1 }));
+                  return (
+                    <div style={{ marginTop: '6px', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                        One mind thought of{' '}
+                        <strong style={{ color: 'var(--text-primary)' }}>&ldquo;{uniqueList[0].word}&rdquo;</strong>
+                        {uniqueList[1] && (
+                          <>
+                            , while another went to{' '}
+                            <strong style={{ color: 'var(--text-primary)' }}>&ldquo;{uniqueList[1].word}&rdquo;</strong>
+                          </>
+                        )}
+                        .
+                      </p>
+                      <span className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
+                        MOST UNIQUE WORDS (QUESTION 2):
+                      </span>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {uniqueList.map((item) => (
+                          <span key={item.word} className="badge badge-indigo">
+                            {item.word}
+                            <span style={{ opacity: 0.75, fontSize: '0.7rem' }}>
+                              · {item.count === 1 ? '1 person' : `${item.count} people`}
+                            </span>
                           </span>
-                        </span>
-                      ))}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
 
               {/* Screaming Curiosity Loop / Dare Banner */}
