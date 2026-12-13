@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://playmindle.com/sitemap.xml
+Sitemap: https://www.playmindle.com/sitemap.xml
