@@ -1,84 +1,184 @@
-import json
 import sqlite3
 from contextlib import contextmanager
-from .config import DATABASE_PATH
+from .config import DATABASE_PATH, DATABASE_URL
+
+IS_POSTGRES = bool(DATABASE_URL and DATABASE_URL.startswith(("postgres://", "postgresql://")))
+
+if IS_POSTGRES:
+    import psycopg
+    from psycopg.rows import dict_row
+
+
+class _CompatConn:
+    """Thin wrapper so `?` placeholders and `.execute()` work identically on SQLite and PostgreSQL."""
+
+    def __init__(self, raw_conn, is_pg: bool):
+        self._conn = raw_conn
+        self._is_pg = is_pg
+
+    def execute(self, sql: str, params=()):
+        if self._is_pg:
+            sql_pg = sql.replace("?", "%s")
+            return self._conn.execute(sql_pg, params)
+        return self._conn.execute(sql, params)
+
+    def executemany(self, sql: str, seq_of_params):
+        if self._is_pg:
+            sql_pg = sql.replace("?", "%s")
+            with self._conn.cursor() as cur:
+                cur.executemany(sql_pg, seq_of_params)
+            return
+        return self._conn.executemany(sql, seq_of_params)
 
 
 @contextmanager
 def get_db():
-    conn = sqlite3.connect(DATABASE_PATH, timeout=15.0, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA busy_timeout=5000;")
-    try:
-        yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+    if IS_POSTGRES:
+        raw = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        conn = _CompatConn(raw, True)
+        try:
+            yield conn
+            raw.commit()
+        except Exception:
+            raw.rollback()
+            raise
+        finally:
+            raw.close()
+    else:
+        raw = sqlite3.connect(DATABASE_PATH, timeout=15.0, check_same_thread=False)
+        raw.row_factory = sqlite3.Row
+        raw.execute("PRAGMA journal_mode=WAL;")
+        raw.execute("PRAGMA busy_timeout=5000;")
+        conn = _CompatConn(raw, False)
+        try:
+            yield conn
+            raw.commit()
+        except Exception:
+            raw.rollback()
+            raise
+        finally:
+            raw.close()
 
 
 def init_db():
     with get_db() as conn:
-        conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS mindles (
-                id TEXT PRIMARY KEY,
-                number INTEGER NOT NULL,
-                title TEXT NOT NULL,
-                date_label TEXT NOT NULL,
-                scheduled_date TEXT DEFAULT '2026-12-11',
-                is_active INTEGER DEFAULT 1
-            );
+        if IS_POSTGRES:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS mindles (
+                    id TEXT PRIMARY KEY,
+                    number INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    date_label TEXT NOT NULL,
+                    scheduled_date TEXT DEFAULT '2026-12-13',
+                    is_active INTEGER DEFAULT 1
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS mindle_sets (
+                    id SERIAL PRIMARY KEY,
+                    mindle_id TEXT NOT NULL,
+                    set_number INTEGER NOT NULL,
+                    q1_prompt TEXT NOT NULL,
+                    q1_hint TEXT NOT NULL,
+                    q1_placeholder TEXT NOT NULL,
+                    q2_prompt TEXT NOT NULL,
+                    q2_hint TEXT NOT NULL,
+                    q2_placeholder TEXT NOT NULL,
+                    UNIQUE(mindle_id, set_number)
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS q1_responses (
+                    id SERIAL PRIMARY KEY,
+                    mindle_id TEXT NOT NULL,
+                    set_number INTEGER NOT NULL,
+                    session_id TEXT NOT NULL,
+                    player_name TEXT NOT NULL,
+                    raw_text TEXT NOT NULL,
+                    norm_text TEXT NOT NULL,
+                    cluster_label TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS q2_responses (
+                    id SERIAL PRIMARY KEY,
+                    mindle_id TEXT NOT NULL,
+                    set_number INTEGER NOT NULL,
+                    session_id TEXT NOT NULL,
+                    player_name TEXT NOT NULL,
+                    raw_text TEXT NOT NULL,
+                    norm_text TEXT NOT NULL,
+                    is_first INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_q1_lookup ON q1_responses(mindle_id, set_number, cluster_label)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_q2_lookup ON q2_responses(mindle_id, set_number, norm_text)")
+        else:
+            conn._conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS mindles (
+                    id TEXT PRIMARY KEY,
+                    number INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    date_label TEXT NOT NULL,
+                    scheduled_date TEXT DEFAULT '2026-12-13',
+                    is_active INTEGER DEFAULT 1
+                );
 
-            CREATE TABLE IF NOT EXISTS mindle_sets (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                mindle_id TEXT NOT NULL,
-                set_number INTEGER NOT NULL,
-                q1_prompt TEXT NOT NULL,
-                q1_hint TEXT NOT NULL,
-                q1_placeholder TEXT NOT NULL,
-                q2_prompt TEXT NOT NULL,
-                q2_hint TEXT NOT NULL,
-                q2_placeholder TEXT NOT NULL,
-                UNIQUE(mindle_id, set_number)
-            );
+                CREATE TABLE IF NOT EXISTS mindle_sets (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    mindle_id TEXT NOT NULL,
+                    set_number INTEGER NOT NULL,
+                    q1_prompt TEXT NOT NULL,
+                    q1_hint TEXT NOT NULL,
+                    q1_placeholder TEXT NOT NULL,
+                    q2_prompt TEXT NOT NULL,
+                    q2_hint TEXT NOT NULL,
+                    q2_placeholder TEXT NOT NULL,
+                    UNIQUE(mindle_id, set_number)
+                );
 
-            CREATE TABLE IF NOT EXISTS q1_responses (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                mindle_id TEXT NOT NULL,
-                set_number INTEGER NOT NULL,
-                session_id TEXT NOT NULL,
-                player_name TEXT NOT NULL,
-                raw_text TEXT NOT NULL,
-                norm_text TEXT NOT NULL,
-                cluster_label TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
+                CREATE TABLE IF NOT EXISTS q1_responses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    mindle_id TEXT NOT NULL,
+                    set_number INTEGER NOT NULL,
+                    session_id TEXT NOT NULL,
+                    player_name TEXT NOT NULL,
+                    raw_text TEXT NOT NULL,
+                    norm_text TEXT NOT NULL,
+                    cluster_label TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
 
-            CREATE TABLE IF NOT EXISTS q2_responses (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                mindle_id TEXT NOT NULL,
-                set_number INTEGER NOT NULL,
-                session_id TEXT NOT NULL,
-                player_name TEXT NOT NULL,
-                raw_text TEXT NOT NULL,
-                norm_text TEXT NOT NULL,
-                is_first INTEGER NOT NULL DEFAULT 0,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
+                CREATE TABLE IF NOT EXISTS q2_responses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    mindle_id TEXT NOT NULL,
+                    set_number INTEGER NOT NULL,
+                    session_id TEXT NOT NULL,
+                    player_name TEXT NOT NULL,
+                    raw_text TEXT NOT NULL,
+                    norm_text TEXT NOT NULL,
+                    is_first INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
 
-            CREATE INDEX IF NOT EXISTS idx_q1_lookup ON q1_responses(mindle_id, set_number, cluster_label);
-            CREATE INDEX IF NOT EXISTS idx_q2_lookup ON q2_responses(mindle_id, set_number, norm_text);
-            """
-        )
-
-        # Ensure scheduled_date column exists on older DBs
-        cols = [r["name"] for r in conn.execute("PRAGMA table_info(mindles)").fetchall()]
-        if "scheduled_date" not in cols:
-            conn.execute("ALTER TABLE mindles ADD COLUMN scheduled_date TEXT DEFAULT '2026-12-11'")
+                CREATE INDEX IF NOT EXISTS idx_q1_lookup ON q1_responses(mindle_id, set_number, cluster_label);
+                CREATE INDEX IF NOT EXISTS idx_q2_lookup ON q2_responses(mindle_id, set_number, norm_text);
+                """
+            )
+            cols = [r["name"] for r in conn.execute("PRAGMA table_info(mindles)").fetchall()]
+            if "scheduled_date" not in cols:
+                conn.execute("ALTER TABLE mindles ADD COLUMN scheduled_date TEXT DEFAULT '2026-12-13'")
 
         # Seed Mindle #1 if not present
         existing = conn.execute("SELECT id FROM mindles WHERE id = 'mindle-1'").fetchone()
@@ -119,7 +219,6 @@ def init_db():
                 sets,
             )
 
-            # Seed realistic baseline responses so Day-1 players get rich analysis immediately
             q1_seed = [
                 ("mindle-1", 1, "Crypto & finance", ["crypto", "bitcoin", "stocks", "blockchain"], 16),
                 ("mindle-1", 1, "Taxes & law", ["taxes", "tax law", "insurance", "contracts"], 12),

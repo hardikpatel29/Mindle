@@ -1,5 +1,6 @@
 import os
 
+DATABASE_URL = os.getenv("DATABASE_URL", "")
 DATABASE_PATH = os.getenv("MINDLE_DB_PATH", os.path.join(os.path.dirname(__file__), "..", "mindle.db"))
 REDIS_URL = os.getenv("REDIS_URL", "")
 ALLOWED_ORIGINS = os.getenv(

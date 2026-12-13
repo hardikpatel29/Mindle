@@ -235,7 +235,7 @@ def analyze_q2_uniqueness(conn, mindle_id: str, set_number: int, norm_text: str)
         FROM q2_responses
         WHERE mindle_id = ? AND set_number = ? AND norm_text != ?
         GROUP BY norm_text
-        ORDER BY cnt ASC, id DESC
+        ORDER BY cnt ASC, MAX(id) DESC
         LIMIT 4
         """,
         (mindle_id, set_number, norm_text),
