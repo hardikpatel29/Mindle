@@ -78,6 +78,17 @@ export async function fetchAdminMindles(adminKey) {
   return res.json();
 }
 
+export async function fetchAdminStats(adminKey) {
+  const res = await fetch(`${API_BASE}/api/admin/stats`, {
+    headers: { 'X-Admin-Key': adminKey },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Unauthorized');
+  }
+  return res.json();
+}
+
 export async function saveAdminMindle(adminKey, payload) {
   const res = await fetch(`${API_BASE}/api/admin/mindles`, {
     method: 'POST',

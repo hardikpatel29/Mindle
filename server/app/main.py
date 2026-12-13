@@ -35,6 +35,11 @@ app.add_middleware(
 
 # Lightweight sliding-window rate limiter (per IP)
 _rate_buckets: dict[str, list[float]] = defaultdict(list)
+_security_stats = {
+    "blockedInputs": 0,
+    "rateLimited": 0,
+    "failedAdmin": 0,
+}
 
 
 def get_client_ip(request: Request) -> str:
@@ -54,6 +59,7 @@ def check_rate_limit(request: Request):
     recent = [ts for ts in _rate_buckets.get(ip, []) if ts > window_start]
     if len(recent) >= RATE_LIMIT_PER_MINUTE:
         _rate_buckets[ip] = recent
+        _security_stats["rateLimited"] += 1
         raise HTTPException(status_code=429, detail="Too many requests. Take a breath and try again.")
     recent.append(now)
     _rate_buckets[ip] = recent
@@ -146,6 +152,7 @@ def save_q1(mindle_id: str, set_number: int, payload: Q1Payload, request: Reques
     check_rate_limit(request)
     err = validate_answer(payload.answer)
     if err:
+        _security_stats["blockedInputs"] += 1
         raise HTTPException(status_code=400, detail=err)
 
     clean_q1 = sanitize_text(payload.answer)
@@ -180,10 +187,12 @@ def submit_set(mindle_id: str, set_number: int, payload: SubmitSetPayload, reque
 
     err1 = validate_answer(payload.q1Answer)
     if err1:
+        _security_stats["blockedInputs"] += 1
         raise HTTPException(status_code=400, detail=err1)
 
     err2 = validate_answer(payload.q2Answer)
     if err2:
+        _security_stats["blockedInputs"] += 1
         raise HTTPException(status_code=400, detail=err2)
 
     clean_q1 = sanitize_text(payload.q1Answer)
@@ -276,6 +285,7 @@ def verify_admin(request: Request, x_admin_key: str = Header(default="")):
     _admin_failures[ip] = [ts for ts in _admin_failures[ip] if ts > cutoff]
 
     if len(_admin_failures[ip]) >= ADMIN_MAX_FAILURES:
+        _security_stats["rateLimited"] += 1
         raise HTTPException(
             status_code=429,
             detail="Too many failed admin attempts. Temporarily locked.",
@@ -283,9 +293,56 @@ def verify_admin(request: Request, x_admin_key: str = Header(default="")):
 
     if not secrets.compare_digest(x_admin_key, ADMIN_KEY):
         _admin_failures[ip].append(now)
+        _security_stats["failedAdmin"] += 1
         raise HTTPException(status_code=401, detail="Invalid admin passcode.")
 
     _admin_failures[ip].clear()
+
+
+@app.get("/api/admin/stats")
+def get_admin_stats(request: Request, x_admin_key: str = Header(default="")):
+    verify_admin(request, x_admin_key)
+    with get_db() as conn:
+        players_row = conn.execute(
+            "SELECT COUNT(DISTINCT session_id) as cnt FROM q1_responses WHERE session_id NOT LIKE 'seed-%'"
+        ).fetchone()
+        q1_count_row = conn.execute(
+            "SELECT COUNT(*) as cnt FROM q1_responses WHERE session_id NOT LIKE 'seed-%'"
+        ).fetchone()
+        q2_count_row = conn.execute(
+            "SELECT COUNT(*) as cnt FROM q2_responses WHERE session_id NOT LIKE 'seed-%'"
+        ).fetchone()
+
+        recent_rows = conn.execute(
+            """
+            SELECT q2.mindle_id, q2.set_number, q2.player_name, q1.raw_text as q1_text, q2.raw_text as q2_text, q2.is_first, q2.created_at
+            FROM q2_responses q2
+            LEFT JOIN q1_responses q1
+              ON q1.mindle_id = q2.mindle_id AND q1.set_number = q2.set_number AND q1.session_id = q2.session_id
+            WHERE q2.session_id NOT LIKE 'seed-%'
+            ORDER BY q2.id DESC
+            LIMIT 15
+            """
+        ).fetchall()
+
+        return {
+            "totalPlayers": players_row["cnt"] if players_row else 0,
+            "totalQ1Answers": q1_count_row["cnt"] if q1_count_row else 0,
+            "totalQ2Answers": q2_count_row["cnt"] if q2_count_row else 0,
+            "security": dict(_security_stats),
+            "recentSubmissions": [
+                {
+                    "mindleId": r["mindle_id"],
+                    "setNumber": r["set_number"],
+                    "playerName": r["player_name"],
+                    "q1": r["q1_text"] or "-",
+                    "q2": r["q2_text"],
+                    "isFirst": bool(r["is_first"]),
+                    "createdAt": r["created_at"],
+                }
+                for r in recent_rows
+            ],
+        }
 
 
 @app.get("/api/admin/mindles")

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Lock, Plus, Calendar, CheckCircle2, ArrowLeft } from 'lucide-react';
-import { fetchAdminMindles, saveAdminMindle } from '../api/mindleApi';
+import { Lock, Plus, Calendar, CheckCircle2, ArrowLeft, Users, ShieldAlert, RefreshCw } from 'lucide-react';
+import { fetchAdminMindles, fetchAdminStats, saveAdminMindle } from '../api/mindleApi';
 
 function addDaysISO(offset) {
   const d = new Date();
@@ -13,6 +13,7 @@ export function AdminPage({ onNavigate, onToast }) {
   const [unlocked, setUnlocked] = useState(false);
   const [authError, setAuthError] = useState('');
   const [scheduledList, setScheduledList] = useState([]);
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const [number, setNumber] = useState(2);
@@ -23,8 +24,12 @@ export function AdminPage({ onNavigate, onToast }) {
   const [set2Q2, setSet2Q2] = useState('');
 
   const loadList = async (key) => {
-    const data = await fetchAdminMindles(key);
+    const [data, statsData] = await Promise.all([
+      fetchAdminMindles(key),
+      fetchAdminStats(key),
+    ]);
     setScheduledList(data.mindles || []);
+    setStats(statsData);
     if (data.mindles?.length) {
       const maxNum = Math.max(...data.mindles.map((m) => m.number));
       setNumber(maxNum + 1);
@@ -126,6 +131,80 @@ export function AdminPage({ onNavigate, onToast }) {
           </form>
         ) : (
           <>
+            {/* Live Crowd & Security Stats */}
+            {stats && (
+              <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Users size={17} color="var(--accent-peach)" />
+                    <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 600 }}>Live crowd &amp; security</h2>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => loadList(adminKey)}
+                    style={{ height: '34px' }}
+                  >
+                    <RefreshCw size={13} /> Refresh
+                  </button>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+                  <div style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+                    <div className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>REAL PLAYERS</div>
+                    <div className="font-serif" style={{ fontSize: '1.75rem', fontWeight: 600, marginTop: '4px' }}>{stats.totalPlayers}</div>
+                  </div>
+                  <div style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+                    <div className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>SETS SUBMITTED</div>
+                    <div className="font-serif" style={{ fontSize: '1.75rem', fontWeight: 600, marginTop: '4px' }}>{stats.totalQ2Answers}</div>
+                  </div>
+                  <div style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+                    <div className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>BLOCKED INPUTS</div>
+                    <div className="font-serif" style={{ fontSize: '1.75rem', fontWeight: 600, marginTop: '4px', color: 'var(--accent-peach)' }}>{stats.security.blockedInputs}</div>
+                  </div>
+                  <div style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+                    <div className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>RATE / ADMIN BLOCKS</div>
+                    <div className="font-serif" style={{ fontSize: '1.75rem', fontWeight: 600, marginTop: '4px', color: 'var(--accent-indigo)' }}>
+                      {stats.security.rateLimited + stats.security.failedAdmin}
+                    </div>
+                  </div>
+                </div>
+
+                {stats.recentSubmissions?.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>
+                      LATEST PLAYER ANSWERS
+                    </span>
+                    {stats.recentSubmissions.slice(0, 8).map((item, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          backgroundColor: 'var(--bg-primary)',
+                          border: '1px solid var(--border-subtle)',
+                          fontSize: '0.82rem',
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                        }}
+                      >
+                        <div>
+                          <strong>{item.playerName}</strong>{' '}
+                          <span className="text-subtle">({item.mindleId} · Set {item.setNumber})</span>
+                          <div className="text-muted" style={{ marginTop: '2px' }}>
+                            Q1: &ldquo;{item.q1}&rdquo; · Q2: &ldquo;{item.q2}&rdquo;
+                          </div>
+                        </div>
+                        {item.isFirst && <span className="badge badge-indigo">1st to say</span>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Question Upload Form */}
             <form onSubmit={handleSave} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end' }}>
