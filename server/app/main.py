@@ -87,6 +87,11 @@ class SubmitSetPayload(BaseModel):
     q2Answer: str
 
 
+@app.get("/")
+def root():
+    return {"service": "mindle-api", "status": "ok"}
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
