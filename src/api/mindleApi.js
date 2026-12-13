@@ -1,6 +1,7 @@
 import { TODAY_EXPERIMENT } from '../data/mockData';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+const RAW_API_BASE = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').trim();
+const API_BASE = RAW_API_BASE.replace(/\/+$/, '').replace(/\/api$/, '');
 
 export function getSessionId() {
   const key = 'mindle_session_id';
