@@ -65,23 +65,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const titles = {
-      landing: 'mindle. — You aren’t that unique. Are you?',
-      auth: 'Sign in · mindle.',
-      dashboard: 'Dashboard · mindle.',
-      experiment: 'Mindle #1 · mindle.',
-      results: 'Results · mindle.',
-      archive: 'Daily Archive · mindle.',
-      profile: 'Profile · mindle.',
-      'how-it-works': 'How it works · mindle.',
-      settings: 'Settings · mindle.',
-      admin: 'Question Studio · mindle.',
-      about: 'About · mindle.',
-      privacy: 'Privacy Policy · mindle.',
-      terms: 'Terms of Use · mindle.',
-      contact: 'Contact · mindle.',
-    };
-    document.title = titles[currentPage] || 'mindle.';
+    document.title = 'Mindle';
   }, [currentPage]);
 
   const handleAuthSuccess = ({ name, email }) => {
