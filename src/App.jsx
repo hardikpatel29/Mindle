@@ -26,6 +26,7 @@ function getInitialPage() {
 export default function App() {
   const [currentPage, setCurrentPage] = useState(getInitialPage);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [hasEnteredName, setHasEnteredName] = useState(false);
   const [user, setUser] = useState(INITIAL_USER);
   const [todaySubmission, setTodaySubmission] = useState(null);
   const [toasts, setToasts] = useState([]);
@@ -135,8 +136,9 @@ export default function App() {
             onNavigate={navigate}
             onShowInfo={handleShowInfo}
             todaySubmission={todaySubmission}
-            initialName={isAuthenticated ? user.name : ''}
+            initialName={hasEnteredName || isAuthenticated ? user.name : ''}
             onStartWithName={(playerName) => {
+              setHasEnteredName(true);
               setUser((prev) => ({ ...prev, name: playerName }));
             }}
           />
@@ -148,6 +150,11 @@ export default function App() {
         {currentPage === 'experiment' && (
           <DailyExperimentPage
             playerName={user.name}
+            hasEnteredName={hasEnteredName || isAuthenticated}
+            onSetPlayerName={(playerName) => {
+              setHasEnteredName(true);
+              setUser((prev) => ({ ...prev, name: playerName }));
+            }}
             todaySubmission={todaySubmission}
             onCompleteExperiment={handleCompleteExperiment}
             onNavigate={navigate}

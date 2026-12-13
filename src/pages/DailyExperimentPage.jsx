@@ -18,6 +18,8 @@ function getTimeUntilMidnight() {
 
 export function DailyExperimentPage({
   playerName,
+  hasEnteredName = true,
+  onSetPlayerName,
   todaySubmission,
   onCompleteExperiment,
   onNavigate,
@@ -29,8 +31,12 @@ export function DailyExperimentPage({
   const [setIndex, setSetIndex] = useState(alreadyDoneAll ? sets.length - 1 : 0);
   const currentSet = sets[setIndex];
 
-  // 'q1' | 'transition' | 'q2' | 'submitting' | 'set-results' | 'error'
-  const [stepState, setStepState] = useState(alreadyDoneAll ? 'set-results' : 'q1');
+  // 'name-gate' | 'q1' | 'transition' | 'q2' | 'submitting' | 'set-results' | 'error'
+  const [stepState, setStepState] = useState(
+    alreadyDoneAll ? 'set-results' : !hasEnteredName ? 'name-gate' : 'q1'
+  );
+  const [tempName, setTempName] = useState('');
+  const [nameGateError, setNameGateError] = useState('');
   const [q1Answer, setQ1Answer] = useState('');
   const [q2Answer, setQ2Answer] = useState('');
   const [inlineError, setInlineError] = useState('');
@@ -52,6 +58,17 @@ export function DailyExperimentPage({
     const timer = setInterval(() => setCountdown(getTimeUntilMidnight()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  const handleStartWithName = (e) => {
+    e.preventDefault();
+    if (!tempName.trim()) {
+      setNameGateError('Enter your name to begin.');
+      return;
+    }
+    setNameGateError('');
+    onSetPlayerName?.(tempName.trim());
+    setStepState('q1');
+  };
 
   const handleContinueToQ2 = async (e) => {
     e.preventDefault();
@@ -179,6 +196,38 @@ export function DailyExperimentPage({
             <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
           </div>
         </div>
+
+        {/* STATE: Name Gate (if user came from How it works or direct link without entering name) */}
+        {stepState === 'name-gate' && (
+          <form onSubmit={handleStartWithName} className="card" style={{ padding: 'var(--space-5)' }}>
+            <span className="badge badge-peach">{mindle.title}</span>
+            <h1 className="heading-question" style={{ marginTop: '16px' }}>
+              Before we start, what&apos;s your name?
+            </h1>
+            <p className="text-muted" style={{ marginTop: '10px', fontSize: 'var(--text-body-lg)' }}>
+              Enter your name to begin {mindle.title}.
+            </p>
+            <div className="field" style={{ marginTop: '24px' }}>
+              <input
+                type="text"
+                className={`input ${nameGateError ? 'input-error' : ''}`}
+                placeholder="Enter your name..."
+                value={tempName}
+                onChange={(e) => {
+                  setTempName(e.target.value);
+                  if (nameGateError) setNameGateError('');
+                }}
+                autoFocus
+              />
+              {nameGateError && <span className="field-error">{nameGateError}</span>}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
+              <button type="submit" className="btn btn-primary mobile-full-btn">
+                Start {mindle.title} <ArrowRight size={18} />
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* STATE: Question 1 Active */}
         {stepState === 'q1' && (
