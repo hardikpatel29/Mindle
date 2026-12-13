@@ -133,6 +133,14 @@ def init_db():
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS site_stats (
+                    key TEXT PRIMARY KEY,
+                    value INTEGER NOT NULL DEFAULT 0
+                )
+                """
+            )
             conn.execute("CREATE INDEX IF NOT EXISTS idx_q1_lookup ON q1_responses(mindle_id, set_number, cluster_label)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_q2_lookup ON q2_responses(mindle_id, set_number, norm_text)")
         else:
@@ -191,6 +199,11 @@ def init_db():
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
 
+                CREATE TABLE IF NOT EXISTS site_stats (
+                    key TEXT PRIMARY KEY,
+                    value INTEGER NOT NULL DEFAULT 0
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_q1_lookup ON q1_responses(mindle_id, set_number, cluster_label);
                 CREATE INDEX IF NOT EXISTS idx_q2_lookup ON q2_responses(mindle_id, set_number, norm_text);
                 """
@@ -198,6 +211,11 @@ def init_db():
             cols = [r["name"] for r in conn.execute("PRAGMA table_info(mindles)").fetchall()]
             if "scheduled_date" not in cols:
                 conn.execute("ALTER TABLE mindles ADD COLUMN scheduled_date TEXT DEFAULT '2026-12-13'")
+
+        # Ensure total_views row exists
+        views_row = conn.execute("SELECT value FROM site_stats WHERE key = ?", ("total_views",)).fetchone()
+        if not views_row:
+            conn.execute("INSERT INTO site_stats (key, value) VALUES (?, ?)", ("total_views", 0))
 
         # Seed Mindle #1 if not present
         existing = conn.execute("SELECT id FROM mindles WHERE id = 'mindle-1'").fetchone()

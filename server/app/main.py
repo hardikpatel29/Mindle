@@ -124,6 +124,7 @@ def submit_contact(payload: ContactPayload, request: Request):
 def get_today_mindle():
     today_iso = date.today().isoformat()
     with get_db() as conn:
+        conn.execute("UPDATE site_stats SET value = value + 1 WHERE key = ?", ("total_views",))
         mindle = conn.execute(
             "SELECT id, number, title, date_label, scheduled_date FROM mindles WHERE is_active = 1 AND scheduled_date = ? ORDER BY number DESC LIMIT 1",
             (today_iso,),
@@ -360,8 +361,10 @@ def get_admin_stats(request: Request, x_admin_key: str = Header(default="")):
         contact_rows = conn.execute(
             "SELECT email, message, created_at FROM contact_messages ORDER BY id DESC LIMIT 15"
         ).fetchall()
+        views_row = conn.execute("SELECT value FROM site_stats WHERE key = ?", ("total_views",)).fetchone()
 
         return {
+            "totalViews": views_row["value"] if views_row else 0,
             "totalPlayers": players_row["cnt"] if players_row else 0,
             "totalQ1Answers": q1_count_row["cnt"] if q1_count_row else 0,
             "totalQ2Answers": q2_count_row["cnt"] if q2_count_row else 0,

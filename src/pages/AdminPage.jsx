@@ -149,7 +149,11 @@ export function AdminPage({ onNavigate, onToast }) {
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                  <div style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+                    <div className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>TOTAL VIEWS</div>
+                    <div className="font-serif" style={{ fontSize: '1.75rem', fontWeight: 600, marginTop: '4px' }}>{stats.totalViews ?? 0}</div>
+                  </div>
                   <div style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
                     <div className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600 }}>REAL PLAYERS</div>
                     <div className="font-serif" style={{ fontSize: '1.75rem', fontWeight: 600, marginTop: '4px' }}>{stats.totalPlayers}</div>
