@@ -1,6 +1,11 @@
 import { TODAY_EXPERIMENT } from '../data/mockData';
 
-const RAW_API_BASE = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').trim();
+const IS_LOCAL =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+const DEFAULT_API = IS_LOCAL ? 'http://127.0.0.1:8000' : 'https://mindle-api.onrender.com';
+const RAW_API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API).trim();
 const API_BASE = RAW_API_BASE.replace(/\/+$/, '').replace(/\/api$/, '');
 
 export function getSessionId() {
