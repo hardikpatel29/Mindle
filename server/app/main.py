@@ -309,13 +309,16 @@ def get_admin_stats(request: Request, x_admin_key: str = Header(default="")):
     verify_admin(request, x_admin_key)
     with get_db() as conn:
         players_row = conn.execute(
-            "SELECT COUNT(DISTINCT session_id) as cnt FROM q1_responses WHERE session_id NOT LIKE 'seed-%'"
+            "SELECT COUNT(DISTINCT session_id) as cnt FROM q1_responses WHERE session_id NOT LIKE ?",
+            ("seed-%",),
         ).fetchone()
         q1_count_row = conn.execute(
-            "SELECT COUNT(*) as cnt FROM q1_responses WHERE session_id NOT LIKE 'seed-%'"
+            "SELECT COUNT(*) as cnt FROM q1_responses WHERE session_id NOT LIKE ?",
+            ("seed-%",),
         ).fetchone()
         q2_count_row = conn.execute(
-            "SELECT COUNT(*) as cnt FROM q2_responses WHERE session_id NOT LIKE 'seed-%'"
+            "SELECT COUNT(*) as cnt FROM q2_responses WHERE session_id NOT LIKE ?",
+            ("seed-%",),
         ).fetchone()
 
         recent_rows = conn.execute(
@@ -324,10 +327,11 @@ def get_admin_stats(request: Request, x_admin_key: str = Header(default="")):
             FROM q2_responses q2
             LEFT JOIN q1_responses q1
               ON q1.mindle_id = q2.mindle_id AND q1.set_number = q2.set_number AND q1.session_id = q2.session_id
-            WHERE q2.session_id NOT LIKE 'seed-%'
+            WHERE q2.session_id NOT LIKE ?
             ORDER BY q2.id DESC
             LIMIT 15
-            """
+            """,
+            ("seed-%",),
         ).fetchall()
 
         return {
@@ -343,7 +347,7 @@ def get_admin_stats(request: Request, x_admin_key: str = Header(default="")):
                     "q1": r["q1_text"] or "-",
                     "q2": r["q2_text"],
                     "isFirst": bool(r["is_first"]),
-                    "createdAt": r["created_at"],
+                    "createdAt": str(r["created_at"]) if r["created_at"] else "",
                 }
                 for r in recent_rows
             ],

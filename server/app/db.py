@@ -19,7 +19,9 @@ class _CompatConn:
     def execute(self, sql: str, params=()):
         if self._is_pg:
             sql_pg = sql.replace("?", "%s")
-            return self._conn.execute(sql_pg, params)
+            if params:
+                return self._conn.execute(sql_pg, params)
+            return self._conn.execute(sql_pg)
         return self._conn.execute(sql, params)
 
     def executemany(self, sql: str, seq_of_params):
