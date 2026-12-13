@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Mail, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 function LegalShell({ eyebrow, title, onNavigate, children }) {
   return (
@@ -141,25 +141,8 @@ export function ContactPage({ onNavigate, onToast }) {
   return (
     <LegalShell eyebrow="Contact" title="Get in touch" onNavigate={onNavigate}>
       <p className="text-muted">
-        Have a question, feedback, or a prompt suggestion for a future Mindle? Reach out anytime.
+        Have a question, feedback, or a prompt suggestion for a future Mindle? Use the form below to reach out.
       </p>
-
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          padding: '14px 16px',
-          borderRadius: 'var(--radius-md)',
-          backgroundColor: 'var(--bg-primary)',
-          border: '1px solid var(--border-subtle)',
-        }}
-      >
-        <Mail size={18} color="var(--accent-peach)" />
-        <span>
-          Direct email: <strong>hello@mindle.app</strong>
-        </span>
-      </div>
 
       {sent ? (
         <div
