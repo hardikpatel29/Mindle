@@ -3,15 +3,33 @@ import { HelpCircle, ArrowRight, Flame, Clock, CheckCircle2 } from 'lucide-react
 import { Logo } from '../components/Logo';
 import { fetchTodayMindle } from '../api/mindleApi';
 
-const WEEK_DAYS = [
-  { day: 'Sun', num: 6, status: 'upcoming' },
-  { day: 'Mon', num: 7, status: 'upcoming' },
-  { day: 'Tue', num: 8, status: 'upcoming' },
-  { day: 'Wed', num: 9, status: 'upcoming' },
-  { day: 'Thu', num: 10, status: 'upcoming' },
-  { day: 'Fri', num: 11, status: 'today' },
-  { day: 'Sat', num: 12, status: 'upcoming' },
-];
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function getCurrentWeekDays() {
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() - now.getDay());
+
+  return Array.from({ length: 7 }, (_, idx) => {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + idx);
+    const isToday = d.toDateString() === now.toDateString();
+    const isPast = d < now && !isToday;
+    return {
+      day: DAY_NAMES[d.getDay()],
+      num: d.getDate(),
+      status: isToday ? 'today' : isPast ? 'past' : 'upcoming',
+    };
+  });
+}
+
+function formatTodayLabel() {
+  return new Date().toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
 
 function getTimeUntilMidnight() {
   const now = new Date();
@@ -33,8 +51,9 @@ export function LandingPage({
 }) {
   const [name, setName] = useState(initialName);
   const [nameError, setNameError] = useState('');
-  const [mindleMeta, setMindleMeta] = useState({ title: 'Mindle #1', date: '12/11/2026' });
+  const [mindleMeta, setMindleMeta] = useState(() => ({ title: 'Mindle #1', date: formatTodayLabel() }));
   const [countdown, setCountdown] = useState(getTimeUntilMidnight);
+  const weekDays = getCurrentWeekDays();
 
   const streak = Number(localStorage.getItem('mindle_streak') || (todaySubmission ? '1' : '0'));
 
@@ -231,7 +250,7 @@ export function LandingPage({
               gap: '6px',
             }}
           >
-            {WEEK_DAYS.map((d) => {
+            {weekDays.map((d) => {
               const isToday = d.status === 'today';
               const isCompleted = isToday && todaySubmission;
 
