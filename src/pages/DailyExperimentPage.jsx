@@ -420,12 +420,12 @@ export function DailyExperimentPage({
                   <p className="font-serif" style={{ fontSize: '1.45rem', color: 'var(--text-primary)' }}>
                     &ldquo;{setResults.q1}&rdquo;
                   </p>
-                  <p style={{ fontSize: '0.92rem', color: 'var(--text-primary)', marginTop: '6px', fontWeight: 500 }}>
+                  <p style={{ fontSize: '0.94rem', color: 'var(--text-primary)', marginTop: '8px', fontWeight: 500, lineHeight: 1.5 }}>
                     {setResults.q1Stats.resemblancePercent >= 25
-                      ? `Right in the crowd — ${setResults.q1Stats.resemblancePercent}% of minds went straight to "${setResults.q1Stats.clusterLabel}".`
+                      ? `Confirmed: you're right in the herd. ${setResults.q1Stats.resemblancePercent}% of minds went straight to "${setResults.q1Stats.clusterLabel}" without even blinking.`
                       : setResults.q1Stats.resemblancePercent >= 10
-                      ? `Not obvious, not alone — ${setResults.q1Stats.resemblancePercent}% landed in "${setResults.q1Stats.clusterLabel}".`
-                      : `Your mind took the side road — only ${setResults.q1Stats.resemblancePercent}% went here.`}
+                      ? `Predictable—just with a slight detour. ${setResults.q1Stats.resemblancePercent}% of people still landed right in "${setResults.q1Stats.clusterLabel}".`
+                      : `Okay, we'll admit it—only ${setResults.q1Stats.resemblancePercent}% thought of this first. Don't get cocky yet.`}
                   </p>
                 </div>
 
