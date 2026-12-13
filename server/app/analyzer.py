@@ -32,17 +32,17 @@ def sanitize_text(raw: str) -> str:
 # Curated cluster keyword hints so common associations group naturally
 CLUSTER_KEYWORDS = {
     1: {
-        "Coffee & slow mornings": ["coffee", "espresso", "latte", "tea", "morning", "breakfast", "pancake", "brunch"],
-        "Family meal": ["family", "lunch", "dinner", "roast", "home", "parents", "kids"],
-        "Monday dread": ["monday", "work", "scaries", "dread", "office", "deadline", "alarm"],
-        "Sleeping in": ["sleep", "bed", "nap", "rest", "lazy", "pillow", "blanket"],
-        "Church & quiet bells": ["church", "bells", "pray", "quiet", "peace", "calm"],
+        "Crypto & finance": ["crypto", "bitcoin", "blockchain", "stocks", "nft", "investing", "finance", "web3"],
+        "Taxes & law": ["tax", "taxes", "law", "legal", "insurance", "contract", "mortgage", "terms"],
+        "Politics & economy": ["politics", "economy", "inflation", "gdp", "policy", "government"],
+        "AI & tech": ["ai", "quantum", "algorithm", "code", "tech", "cloud"],
+        "Wine & art": ["wine", "art", "modern art", "jazz", "opera", "poetry"],
     },
     2: {
-        "Moon & stars": ["moon", "stars", "sky", "dark", "darkness", "night"],
-        "Deep sleep": ["sleep", "bed", "dream", "dreaming", "pillow", "tired"],
-        "12:00 / Clock": ["clock", "12", "twelve", "cinderella", "chime", "hour"],
-        "Quiet & silence": ["quiet", "silence", "silent", "calm", "peace", "still"],
+        "The elevator / rescue": ["elevator", "stuck", "help", "button", "rescue", "floor", "alarm"],
+        "Weather & small talk": ["weather", "rain", "hot", "cold", "traffic", "small talk"],
+        "Work & jobs": ["work", "job", "office", "career", "boss", "meeting"],
+        "Names & introductions": ["name", "who", "going", "weekend", "hello"],
     },
 }
 

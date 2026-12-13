@@ -85,28 +85,28 @@ def init_db():
         if not existing:
             conn.execute(
                 "INSERT INTO mindles (id, number, title, date_label, scheduled_date, is_active) VALUES (?, ?, ?, ?, ?, 1)",
-                ("mindle-1", 1, "Mindle #1", "December 11, 2026", "2026-12-11"),
+                ("mindle-1", 1, "Mindle #1", "December 13, 2026", "2026-12-13"),
             )
             sets = [
                 (
                     "mindle-1",
                     1,
-                    "What comes to your mind when you hear Sunday?",
+                    "What do people pretend to understand in conversations even when they have zero clue?",
                     "Don't overthink it. Write the first thing that comes to mind.",
-                    "e.g., coffee, sleeping in, family, monday...",
-                    "What word could never come to one's mind when hearing Sunday?",
+                    "e.g., crypto, taxes, politics, AI...",
+                    "What is something nobody would ever pretend to understand?",
                     "Think outside the obvious. If no one else picked it, you'll be the first.",
-                    "e.g., tax audit, submarine, dentist...",
+                    "e.g., pigeon language, microwave physics...",
                 ),
                 (
                     "mindle-1",
                     2,
-                    "What comes to your mind when you hear Midnight?",
+                    "If you were stuck in an elevator for 3 hours with a total stranger, what's the first thing you'd talk about?",
                     "Don't overthink it. Write the first thing that comes to mind.",
-                    "e.g., stars, silence, clock, sleep...",
-                    "What word could never come to one's mind when hearing Midnight?",
-                    "Pick something completely out of place—let's see if anyone else beat you to it.",
-                    "e.g., sunscreen, school bus, lawnmower...",
+                    "e.g., weather, work, why it stopped...",
+                    "What topic could NEVER come up in an elevator stuck with a stranger for 3 hours?",
+                    "Pick something completely off-limits—let's see if anyone else beat you to it.",
+                    "e.g., browser history, toenails, tax returns...",
                 ),
             ]
             conn.executemany(
@@ -121,15 +121,15 @@ def init_db():
 
             # Seed realistic baseline responses so Day-1 players get rich analysis immediately
             q1_seed = [
-                ("mindle-1", 1, "Coffee & slow mornings", ["coffee", "morning coffee", "espresso", "slow breakfast"], 18),
-                ("mindle-1", 1, "Family meal", ["family", "family lunch", "sunday dinner", "home"], 11),
-                ("mindle-1", 1, "Monday dread", ["monday", "work tomorrow", "sunday scaries"], 9),
-                ("mindle-1", 1, "Sleeping in", ["sleep", "sleeping in", "nap", "rest"], 8),
-                ("mindle-1", 1, "Church & quiet bells", ["church", "bells", "quiet"], 5),
-                ("mindle-1", 2, "Moon & stars", ["stars", "moon", "night sky", "dark"], 16),
-                ("mindle-1", 2, "Deep sleep", ["sleep", "bed", "dream"], 12),
-                ("mindle-1", 2, "12:00 / Clock", ["clock", "twelve", "cinderella"], 9),
-                ("mindle-1", 2, "Quiet & silence", ["silence", "quiet", "peace"], 8),
+                ("mindle-1", 1, "Crypto & finance", ["crypto", "bitcoin", "stocks", "blockchain"], 16),
+                ("mindle-1", 1, "Taxes & law", ["taxes", "tax law", "insurance", "contracts"], 12),
+                ("mindle-1", 1, "Politics & economy", ["politics", "economy", "inflation"], 9),
+                ("mindle-1", 1, "AI & tech", ["ai", "machine learning", "quantum"], 7),
+                ("mindle-1", 1, "Wine & art", ["wine", "modern art", "jazz"], 5),
+                ("mindle-1", 2, "The elevator / rescue", ["how to get out", "the elevator", "help button", "time"], 15),
+                ("mindle-1", 2, "Weather & small talk", ["weather", "traffic", "the heat"], 12),
+                ("mindle-1", 2, "Work & jobs", ["work", "job", "what we do", "office"], 9),
+                ("mindle-1", 2, "Names & introductions", ["name", "where are you going", "weekend"], 7),
             ]
             for mid, snum, cluster, phrases, count in q1_seed:
                 for i in range(count):
@@ -143,13 +143,12 @@ def init_db():
                     )
 
             q2_seed = [
-                ("mindle-1", 1, "tax audit", "tax audit", 3),
-                ("mindle-1", 1, "dentist", "dentist", 2),
-                ("mindle-1", 1, "monday alarm", "monday alarm", 5),
-                ("mindle-1", 1, "neon nightclub", "neon nightclub", 3),
-                ("mindle-1", 2, "sunscreen", "sunscreen", 4),
-                ("mindle-1", 2, "school bus", "school bus", 2),
-                ("mindle-1", 2, "breakfast cereal", "breakfast cereal", 3),
+                ("mindle-1", 1, "pigeon language", "pigeon language", 2),
+                ("mindle-1", 1, "receipts", "receipt", 3),
+                ("mindle-1", 1, "toaster repair", "toaster repair", 2),
+                ("mindle-1", 2, "browser history", "browser history", 4),
+                ("mindle-1", 2, "salary", "salary", 3),
+                ("mindle-1", 2, "exes", "ex", 3),
             ]
             for mid, snum, raw, norm, count in q2_seed:
                 for i in range(count):
