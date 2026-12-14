@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, CheckCircle2, AlertCircle, RotateCcw, Sparkles, Users, Share2, Clock, Flame } from 'lucide-react';
 import { TODAY_EXPERIMENT } from '../data/mockData';
-import { fetchTodayMindle, saveQ1Answer, submitSetAnswers, trackEvent } from '../api/mindleApi';
+import { fetchTodayMindle, saveQ1Answer, submitSetAnswers, trackEvent, getABVariant } from '../api/mindleApi';
 
 const MAX_CHARS = 120;
 
@@ -64,6 +64,7 @@ export function DailyExperimentPage({
   );
   const [completedSets, setCompletedSets] = useState(todaySubmission?.setAnswers || []);
   const [countdown, setCountdown] = useState(getTimeUntilMidnight);
+  const abVariant = getABVariant();
 
   useEffect(() => {
     fetchTodayMindle().then((data) => {
@@ -678,7 +679,7 @@ export function DailyExperimentPage({
                       className="btn btn-primary mobile-full-btn"
                       onClick={handleShare}
                     >
-                      <Share2 size={16} /> Share my Mindle
+                      <Share2 size={16} /> {abVariant === 'B' ? 'Dare a friend to beat this' : 'Share my Mindle'}
                     </button>
                   </>
                 )}

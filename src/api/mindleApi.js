@@ -86,6 +86,16 @@ export async function sendContactMessage(email, message) {
   return res.json();
 }
 
+export function getABVariant() {
+  const key = 'mindle_ab_variant';
+  let v = localStorage.getItem(key);
+  if (v !== 'A' && v !== 'B') {
+    v = Math.random() < 0.5 ? 'A' : 'B';
+    localStorage.setItem(key, v);
+  }
+  return v;
+}
+
 export function trackEvent(eventName, mindleId = '', setNumber = 0) {
   try {
     fetch(`${API_BASE}/api/track`, {
@@ -96,6 +106,7 @@ export function trackEvent(eventName, mindleId = '', setNumber = 0) {
         eventName,
         mindleId,
         setNumber,
+        variant: getABVariant(),
       }),
       keepalive: true,
     }).catch(() => {});

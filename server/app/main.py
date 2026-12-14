@@ -98,6 +98,7 @@ class TrackEventPayload(BaseModel):
     eventName: str
     mindleId: str = ""
     setNumber: int = 0
+    variant: str = "A"
 
 
 ALLOWED_EVENTS = {"landing_view", "start_playing", "submit_answer", "view_result", "share_result"}
@@ -140,13 +141,14 @@ def track_event(payload: TrackEventPayload, request: Request):
     if not session_id:
         raise HTTPException(status_code=400, detail="Missing sessionId.")
     today_iso = date.today().isoformat()
+    variant = "B" if payload.variant.strip().upper() == "B" else "A"
     with get_db() as conn:
         conn.execute(
             """
-            INSERT INTO analytics_events (session_id, event_name, mindle_id, set_number, event_date)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO analytics_events (session_id, event_name, mindle_id, set_number, variant, event_date)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (session_id, payload.eventName, sanitize_text(payload.mindleId)[:40], payload.setNumber, today_iso),
+            (session_id, payload.eventName, sanitize_text(payload.mindleId)[:40], payload.setNumber, variant, today_iso),
         )
     return {"tracked": True}
 

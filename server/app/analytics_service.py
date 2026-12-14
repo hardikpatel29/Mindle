@@ -23,7 +23,7 @@ def compute_product_analytics(conn) -> dict:
     today_iso = today_date.isoformat()
 
     events = conn.execute(
-        "SELECT session_id, event_name, set_number, event_date FROM analytics_events"
+        "SELECT session_id, event_name, set_number, variant, event_date FROM analytics_events"
     ).fetchall()
 
     # Map session -> active dates & event set
@@ -31,16 +31,23 @@ def compute_product_analytics(conn) -> dict:
     session_events: dict[str, set[str]] = defaultdict(set)
     event_sessions: dict[str, set[str]] = defaultdict(set)
     today_sessions: set[str] = set()
+    ab_views: dict[str, set[str]] = {"A": set(), "B": set()}
+    ab_shares: dict[str, set[str]] = {"A": set(), "B": set()}
 
     for ev in events:
         sid = ev["session_id"]
         ename = ev["event_name"]
         edate = ev["event_date"]
+        var = "B" if (ev["variant"] or "A").upper() == "B" else "A"
         session_dates[sid].add(edate)
         session_events[sid].add(ename)
         event_sessions[ename].add(sid)
         if edate == today_iso:
             today_sessions.add(sid)
+        if ename == "view_result":
+            ab_views[var].add(sid)
+        elif ename == "share_result":
+            ab_shares[var].add(sid)
 
     # Include real q1/q2 submissions for sessions that may have played before /api/track existed
     q1_rows = conn.execute(
@@ -231,6 +238,30 @@ def compute_product_analytics(conn) -> dict:
             "stoppedReturning": stopped_returning,
         },
         "cohorts": cohort_rows,
+        "abTest": {
+            "name": "Share CTA Copy (A vs B)",
+            "variantA": {
+                "label": "Share my Mindle",
+                "views": len(ab_views["A"]),
+                "shares": len(ab_shares["A"]),
+                "shareRate": _pct(len(ab_shares["A"]), len(ab_views["A"])),
+            },
+            "variantB": {
+                "label": "Dare a friend to beat this",
+                "views": len(ab_views["B"]),
+                "shares": len(ab_shares["B"]),
+                "shareRate": _pct(len(ab_shares["B"]), len(ab_views["B"])),
+            },
+            "status": (
+                "Need 100+ views per variant for statistical confidence"
+                if len(ab_views["A"]) < 100 or len(ab_views["B"]) < 100
+                else (
+                    "Variant A leading"
+                    if _pct(len(ab_shares["A"]), len(ab_views["A"])) >= _pct(len(ab_shares["B"]), len(ab_views["B"]))
+                    else "Variant B leading"
+                )
+            ),
+        },
         "insights": {
             "whereDroppingOff": (
                 f"Largest drop-off is from {biggest_dropoff['from']} to {biggest_dropoff['to']} ({biggest_dropoff['dropPercent']}% drop)."

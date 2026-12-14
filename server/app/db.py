@@ -149,11 +149,13 @@ def init_db():
                     event_name TEXT NOT NULL,
                     mindle_id TEXT DEFAULT '',
                     set_number INTEGER DEFAULT 0,
+                    variant TEXT DEFAULT 'A',
                     event_date TEXT NOT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
                 """
             )
+            conn.execute("ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS variant TEXT DEFAULT 'A'")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_analytics_session ON analytics_events(session_id, event_date)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_analytics_event ON analytics_events(event_name, event_date)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_q1_lookup ON q1_responses(mindle_id, set_number, cluster_label)")
@@ -225,6 +227,7 @@ def init_db():
                     event_name TEXT NOT NULL,
                     mindle_id TEXT DEFAULT '',
                     set_number INTEGER DEFAULT 0,
+                    variant TEXT DEFAULT 'A',
                     event_date TEXT NOT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 );
@@ -239,6 +242,9 @@ def init_db():
             cols = [r["name"] for r in conn.execute("PRAGMA table_info(mindles)").fetchall()]
             if "scheduled_date" not in cols:
                 conn.execute("ALTER TABLE mindles ADD COLUMN scheduled_date TEXT DEFAULT '2026-12-13'")
+            ev_cols = [r["name"] for r in conn.execute("PRAGMA table_info(analytics_events)").fetchall()]
+            if "variant" not in ev_cols:
+                conn.execute("ALTER TABLE analytics_events ADD COLUMN variant TEXT DEFAULT 'A'")
 
         # Ensure total_views row exists
         views_row = conn.execute("SELECT value FROM site_stats WHERE key = ?", ("total_views",)).fetchone()

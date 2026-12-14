@@ -308,6 +308,33 @@ export function AdminPage({ onNavigate, onToast }) {
                     <p style={{ marginTop: '4px', fontSize: '0.9rem' }}>{analytics.insights.recommendation}</p>
                   </div>
                 </section>
+
+                {/* F. A/B Test Results */}
+                {analytics.abTest && (
+                  <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 600 }}>F. A/B Test: {analytics.abTest.name}</h2>
+                      <span className="badge badge-neutral">{analytics.abTest.status}</span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                      {[
+                        { tag: 'Variant A (Control)', data: analytics.abTest.variantA, accent: 'var(--accent-peach)' },
+                        { tag: 'Variant B (Test)', data: analytics.abTest.variantB, accent: 'var(--accent-indigo)' },
+                      ].map((v) => (
+                        <div key={v.tag} style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+                          <div className="text-subtle" style={{ fontSize: '0.7rem', fontWeight: 600 }}>{v.tag.toUpperCase()}</div>
+                          <div style={{ fontWeight: 600, marginTop: '4px' }}>&ldquo;{v.data.label}&rdquo;</div>
+                          <div className="font-serif" style={{ fontSize: '1.6rem', fontWeight: 600, marginTop: '8px', color: v.accent }}>
+                            {v.data.shareRate}% share rate
+                          </div>
+                          <div className="text-muted" style={{ fontSize: '0.78rem', marginTop: '2px' }}>
+                            {v.data.shares} shares / {v.data.views} result views
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
               </div>
             )}
 
