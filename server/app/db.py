@@ -141,6 +141,21 @@ def init_db():
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS analytics_events (
+                    id SERIAL PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    event_name TEXT NOT NULL,
+                    mindle_id TEXT DEFAULT '',
+                    set_number INTEGER DEFAULT 0,
+                    event_date TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_analytics_session ON analytics_events(session_id, event_date)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_analytics_event ON analytics_events(event_name, event_date)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_q1_lookup ON q1_responses(mindle_id, set_number, cluster_label)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_q2_lookup ON q2_responses(mindle_id, set_number, norm_text)")
         else:
@@ -203,6 +218,19 @@ def init_db():
                     key TEXT PRIMARY KEY,
                     value INTEGER NOT NULL DEFAULT 0
                 );
+
+                CREATE TABLE IF NOT EXISTS analytics_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id TEXT NOT NULL,
+                    event_name TEXT NOT NULL,
+                    mindle_id TEXT DEFAULT '',
+                    set_number INTEGER DEFAULT 0,
+                    event_date TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_analytics_session ON analytics_events(session_id, event_date);
+                CREATE INDEX IF NOT EXISTS idx_analytics_event ON analytics_events(event_name, event_date);
 
                 CREATE INDEX IF NOT EXISTS idx_q1_lookup ON q1_responses(mindle_id, set_number, cluster_label);
                 CREATE INDEX IF NOT EXISTS idx_q2_lookup ON q2_responses(mindle_id, set_number, norm_text);

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Lock, Plus, Calendar, CheckCircle2, ArrowLeft, Users, ShieldAlert, RefreshCw } from 'lucide-react';
-import { fetchAdminMindles, fetchAdminStats, saveAdminMindle } from '../api/mindleApi';
+import { Lock, Plus, Calendar, CheckCircle2, ArrowLeft, Users, RefreshCw, BarChart3, TrendingDown, Layers } from 'lucide-react';
+import { fetchAdminMindles, fetchAdminStats, fetchAdminAnalytics, saveAdminMindle } from '../api/mindleApi';
 
 function addDaysISO(offset) {
   const d = new Date();
@@ -17,6 +17,8 @@ export function AdminPage({ onNavigate, onToast }) {
   const [authError, setAuthError] = useState('');
   const [scheduledList, setScheduledList] = useState([]);
   const [stats, setStats] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'analytics'
   const [loading, setLoading] = useState(false);
 
   const [number, setNumber] = useState(2);
@@ -27,12 +29,14 @@ export function AdminPage({ onNavigate, onToast }) {
   const [set2Q2, setSet2Q2] = useState('');
 
   const loadList = async (key) => {
-    const [data, statsData] = await Promise.all([
+    const [data, statsData, analyticsData] = await Promise.all([
       fetchAdminMindles(key),
       fetchAdminStats(key),
+      fetchAdminAnalytics(key),
     ]);
     setScheduledList(data.mindles || []);
     setStats(statsData);
+    setAnalytics(analyticsData);
     if (data.mindles?.length) {
       const maxNum = Math.max(...data.mindles.map((m) => m.number));
       setNumber(maxNum + 1);
@@ -134,6 +138,181 @@ export function AdminPage({ onNavigate, onToast }) {
           </form>
         ) : (
           <>
+            {/* Admin View Switcher */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+              <div className="tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'overview'}
+                  className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('overview')}
+                >
+                  Overview &amp; Questions
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'analytics'}
+                  className={`tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('analytics')}
+                >
+                  Product Analytics
+                </button>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => loadList(adminKey)}
+                style={{ height: '36px' }}
+              >
+                <RefreshCw size={13} /> Refresh all
+              </button>
+            </div>
+
+            {activeTab === 'analytics' && analytics && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                {/* A. KPI Definitions */}
+                <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <BarChart3 size={17} color="var(--accent-peach)" />
+                    <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 600 }}>A. Core Product KPIs</h2>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                    {[
+                      { label: 'DAILY ACTIVE USERS (DAU)', value: analytics.kpis.dau },
+                      { label: 'COMPLETION RATE', value: `${analytics.kpis.completionRate}%`, color: 'var(--accent-peach)' },
+                      { label: 'SHARE RATE', value: `${analytics.kpis.shareRate}%`, color: 'var(--accent-indigo)' },
+                      { label: 'DAY-7 RETENTION', value: `${analytics.kpis.day7Retention}%` },
+                      { label: 'AVG ANSWERS / QUESTION', value: analytics.kpis.avgAnswersPerQuestion },
+                    ].map((kpi) => (
+                      <div key={kpi.label} style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+                        <div className="text-subtle" style={{ fontSize: '0.68rem', fontWeight: 600 }}>{kpi.label}</div>
+                        <div className="font-serif" style={{ fontSize: '1.65rem', fontWeight: 600, marginTop: '4px', color: kpi.color || 'var(--text-primary)' }}>
+                          {kpi.value}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* B. Funnel Analysis */}
+                <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <TrendingDown size={17} color="var(--accent-peach)" />
+                      <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 600 }}>B. Conversion Funnel</h2>
+                    </div>
+                    {analytics.funnel.biggestDropoff.dropPercent > 0 && (
+                      <span className="badge badge-warning">
+                        Biggest drop: {analytics.funnel.biggestDropoff.from} → {analytics.funnel.biggestDropoff.to} (-{analytics.funnel.biggestDropoff.dropPercent}%)
+                      </span>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {analytics.funnel.steps.map((step, idx) => {
+                      const topCount = Math.max(1, analytics.funnel.steps[0]?.count || 1);
+                      const widthPct = Math.round((step.count / topCount) * 100);
+                      return (
+                        <div key={step.step} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem' }}>
+                            <span>
+                              <strong>{idx + 1}. {step.step}</strong>
+                            </span>
+                            <span className="text-muted">
+                              {step.count} users {idx > 0 ? `(${step.conversionFromPrev}% from prev)` : ''}
+                            </span>
+                          </div>
+                          <div className="result-bar-track" style={{ height: '9px' }}>
+                            <div className="result-bar-fill peach" style={{ width: `${widthPct}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* C. User Segmentation */}
+                <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Layers size={17} color="var(--accent-indigo)" />
+                    <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 600 }}>C. User Segmentation</h2>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '10px' }}>
+                    {[
+                      { label: 'NEW USERS (1 DAY)', value: analytics.segments.newUsers },
+                      { label: 'RETURNING (2+ DAYS)', value: analytics.segments.returningUsers, color: 'var(--status-success)' },
+                      { label: 'STREAK USERS', value: analytics.segments.streakUsers, color: 'var(--accent-peach)' },
+                      { label: 'PLAY, NO SHARE', value: analytics.segments.playWithoutSharing },
+                      { label: 'STOPPED RETURNING', value: analytics.segments.stoppedReturning, color: 'var(--status-error)' },
+                    ].map((seg) => (
+                      <div key={seg.label} style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-subtle)' }}>
+                        <div className="text-subtle" style={{ fontSize: '0.68rem', fontWeight: 600 }}>{seg.label}</div>
+                        <div className="font-serif" style={{ fontSize: '1.65rem', fontWeight: 600, marginTop: '4px', color: seg.color || 'var(--text-primary)' }}>
+                          {seg.value}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                {/* D. Cohort Retention */}
+                <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 600 }}>D. Cohort Retention (D1 / D7 / D30)</h2>
+                  {analytics.cohorts.length === 0 ? (
+                    <p className="text-muted" style={{ fontSize: '0.88rem' }}>
+                      No player cohorts recorded yet. As players visit and return, D1, D7, and D30 retention rows will appear here automatically.
+                    </p>
+                  ) : (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', textAlign: 'left' }}>
+                        <thead>
+                          <tr style={{ borderBottom: '1px solid var(--border-default)', color: 'var(--text-muted)' }}>
+                            <th style={{ padding: '8px 10px' }}>Cohort Date</th>
+                            <th style={{ padding: '8px 10px' }}>Users</th>
+                            <th style={{ padding: '8px 10px' }}>D1</th>
+                            <th style={{ padding: '8px 10px' }}>D7</th>
+                            <th style={{ padding: '8px 10px' }}>D30</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {analytics.cohorts.map((row) => (
+                            <tr key={row.cohortDate} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                              <td style={{ padding: '10px' }}>{row.cohortDate}</td>
+                              <td style={{ padding: '10px', fontWeight: 600 }}>{row.users}</td>
+                              <td style={{ padding: '10px' }}>{row.d1Rate === null ? '—' : `${row.d1Rate}%`}</td>
+                              <td style={{ padding: '10px' }}>{row.d7Rate === null ? '—' : `${row.d7Rate}%`}</td>
+                              <td style={{ padding: '10px' }}>{row.d30Rate === null ? '—' : `${row.d30Rate}%`}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
+                {/* E. Product Insights & Recommendation */}
+                <section className="card-featured" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <h2 style={{ fontSize: 'var(--text-card-title)', fontWeight: 600 }}>E. Product Insights &amp; Recommendation</h2>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.88rem' }} className="text-muted">
+                    <p><strong style={{ color: 'var(--text-primary)' }}>Where users drop off:</strong> {analytics.insights.whereDroppingOff}</p>
+                    <p><strong style={{ color: 'var(--text-primary)' }}>Streaks vs repeat visits:</strong> {analytics.insights.streaksCorrelation}</p>
+                    <p><strong style={{ color: 'var(--text-primary)' }}>Sharing behavior:</strong> {analytics.insights.sharingBehavior}</p>
+                    <p><strong style={{ color: 'var(--text-primary)' }}>Set format performance:</strong> {analytics.insights.questionFormatPerformance}</p>
+                  </div>
+                  <div style={{ marginTop: '6px', padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--accent-peach-border)' }}>
+                    <span className="text-subtle" style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--accent-peach)' }}>
+                      RECOMMENDED PRODUCT ACTION
+                    </span>
+                    <p style={{ marginTop: '4px', fontSize: '0.9rem' }}>{analytics.insights.recommendation}</p>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {activeTab === 'overview' && (
+            <>
             {/* Live Crowd & Security Stats */}
             {stats && (
               <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -401,6 +580,8 @@ export function AdminPage({ onNavigate, onToast }) {
                 ))}
               </div>
             </section>
+            </>
+            )}
           </>
         )}
       </div>

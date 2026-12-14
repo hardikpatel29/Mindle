@@ -1,6 +1,6 @@
 import secrets
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from collections import defaultdict
 from fastapi import FastAPI, HTTPException, Request, Header
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +22,7 @@ from .analyzer import (
     compute_q1_stats,
     analyze_q2_uniqueness,
 )
+from .analytics_service import compute_product_analytics
 
 app = FastAPI(title="Mindle API", version="1.0.0")
 
@@ -92,6 +93,16 @@ class ContactPayload(BaseModel):
     message: str
 
 
+class TrackEventPayload(BaseModel):
+    sessionId: str
+    eventName: str
+    mindleId: str = ""
+    setNumber: int = 0
+
+
+ALLOWED_EVENTS = {"landing_view", "start_playing", "submit_answer", "view_result", "share_result"}
+
+
 @app.get("/")
 def root():
     return {"service": "mindle-api", "status": "ok"}
@@ -118,6 +129,26 @@ def submit_contact(payload: ContactPayload, request: Request):
             (email, message),
         )
     return {"saved": True}
+
+
+@app.post("/api/track")
+def track_event(payload: TrackEventPayload, request: Request):
+    check_rate_limit(request)
+    if payload.eventName not in ALLOWED_EVENTS:
+        raise HTTPException(status_code=400, detail="Unsupported event.")
+    session_id = sanitize_text(payload.sessionId)[:80]
+    if not session_id:
+        raise HTTPException(status_code=400, detail="Missing sessionId.")
+    today_iso = date.today().isoformat()
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO analytics_events (session_id, event_name, mindle_id, set_number, event_date)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (session_id, payload.eventName, sanitize_text(payload.mindleId)[:40], payload.setNumber, today_iso),
+        )
+    return {"tracked": True}
 
 
 @app.get("/api/mindle/today")
@@ -390,6 +421,13 @@ def get_admin_stats(request: Request, x_admin_key: str = Header(default="")):
                 for c in contact_rows
             ],
         }
+
+
+@app.get("/api/admin/analytics")
+def get_admin_analytics(request: Request, x_admin_key: str = Header(default="")):
+    verify_admin(request, x_admin_key)
+    with get_db() as conn:
+        return compute_product_analytics(conn)
 
 
 @app.get("/api/admin/mindles")

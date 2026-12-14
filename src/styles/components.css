@@ -16,10 +16,10 @@
   line-height: 1;
   white-space: nowrap;
   transition: background-color var(--transition-fast),
-              border-color var(--transition-fast),
-              color var(--transition-fast),
-              transform var(--transition-fast),
-              opacity var(--transition-fast);
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
 }
 
 .btn:active:not(:disabled) {
@@ -118,6 +118,53 @@
   border: 1px solid var(--accent-peach-border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
+}
+
+/* 3D Tactile Question Block + Immersive Word Reveal */
+.question-card-3d {
+  position: relative;
+  background: linear-gradient(165deg, #2b2020 0%, #201717 65%, #1a1212 100%);
+  border: 1px solid rgba(250, 246, 240, 0.14);
+  border-radius: 20px;
+  padding: var(--space-5);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 246, 240, 0.14),
+    0 8px 0 #0e0909,
+    0 22px 42px rgba(0, 0, 0, 0.52);
+  transform: perspective(1100px) rotateX(1deg);
+  transition: transform 280ms var(--ease-out), box-shadow 280ms var(--ease-out), border-color 280ms var(--ease-out);
+}
+
+.question-card-3d.q1-rim {
+  border-color: rgba(243, 200, 155, 0.32);
+}
+
+.question-card-3d.q2-rim {
+  border-color: rgba(129, 140, 248, 0.34);
+}
+
+.question-card-3d:hover {
+  transform: perspective(1100px) rotateX(0deg) translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 246, 240, 0.18),
+    0 10px 0 #0e0909,
+    0 28px 50px rgba(0, 0, 0, 0.6);
+}
+
+.immersive-word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(10px) scale(0.97);
+  filter: blur(4px);
+  animation: wordEmerge 380ms var(--ease-out) forwards;
+}
+
+@keyframes wordEmerge {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
 }
 
 /* Inputs & Textareas */
@@ -381,8 +428,13 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* Toast Notification */
@@ -410,8 +462,13 @@
   animation: fadeSlideUp 200ms var(--ease-out);
 }
 
-.toast-success { border-color: rgba(124, 196, 154, 0.4); }
-.toast-error { border-color: rgba(235, 115, 115, 0.4); }
+.toast-success {
+  border-color: rgba(124, 196, 154, 0.4);
+}
+
+.toast-error {
+  border-color: rgba(235, 115, 115, 0.4);
+}
 
 /* Tooltip */
 .tooltip-wrap {
@@ -461,7 +518,9 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (max-width: 640px) {
@@ -473,8 +532,9 @@
   }
 
   .card,
-  .card-featured {
-    padding: 20px !important;
+  .card-featured,
+  .question-card-3d {
+    padding: 22px !important;
   }
 
   .input,

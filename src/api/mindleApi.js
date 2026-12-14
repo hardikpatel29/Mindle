@@ -86,6 +86,35 @@ export async function sendContactMessage(email, message) {
   return res.json();
 }
 
+export function trackEvent(eventName, mindleId = '', setNumber = 0) {
+  try {
+    fetch(`${API_BASE}/api/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: getSessionId(),
+        eventName,
+        mindleId,
+        setNumber,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-blocking analytics
+  }
+}
+
+export async function fetchAdminAnalytics(adminKey) {
+  const res = await fetch(`${API_BASE}/api/admin/analytics`, {
+    headers: { 'X-Admin-Key': adminKey },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Unauthorized');
+  }
+  return res.json();
+}
+
 export async function fetchAdminMindles(adminKey) {
   const res = await fetch(`${API_BASE}/api/admin/mindles`, {
     headers: { 'X-Admin-Key': adminKey },

@@ -1,9 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, CheckCircle2, AlertCircle, RotateCcw, Sparkles, Users, Share2, Clock, Flame } from 'lucide-react';
 import { TODAY_EXPERIMENT } from '../data/mockData';
-import { fetchTodayMindle, saveQ1Answer, submitSetAnswers } from '../api/mindleApi';
+import { fetchTodayMindle, saveQ1Answer, submitSetAnswers, trackEvent } from '../api/mindleApi';
 
 const MAX_CHARS = 120;
+
+function ImmersiveQuestion({ text }) {
+  const words = text.split(' ');
+  return (
+    <h1 className="heading-question" aria-label={text}>
+      {words.map((word, idx) => (
+        <React.Fragment key={`${idx}-${word}`}>
+          <span
+            className="immersive-word"
+            style={{ animationDelay: `${Math.min(idx * 34, 480)}ms` }}
+          >
+            {word}
+          </span>
+          {idx < words.length - 1 ? ' ' : ''}
+        </React.Fragment>
+      ))}
+    </h1>
+  );
+}
 
 function getTimeUntilMidnight() {
   const now = new Date();
@@ -67,6 +86,7 @@ export function DailyExperimentPage({
     }
     setNameGateError('');
     onSetPlayerName?.(tempName.trim());
+    trackEvent('start_playing', mindle.id, currentSet.setNumber);
     setStepState('q1');
   };
 
@@ -132,6 +152,8 @@ export function DailyExperimentPage({
         setsCompleted: nextCompleted.length,
         setAnswers: nextCompleted,
       });
+      trackEvent('submit_answer', mindle.id, currentSet.setNumber);
+      trackEvent('view_result', mindle.id, currentSet.setNumber);
       setStepState('set-results');
     } catch (err) {
       setInlineError(err.message || 'Could not reach the Mindle server.');
@@ -164,6 +186,7 @@ export function DailyExperimentPage({
 
     try {
       await navigator.clipboard.writeText(shareText);
+      trackEvent('share_result', mindle.id, currentSet.setNumber);
       onToast?.('Result copied! Paste it in your group chat.');
     } catch {
       onToast?.('Copy not supported in this browser.', 'error');
@@ -231,7 +254,7 @@ export function DailyExperimentPage({
 
         {/* STATE: Question 1 Active */}
         {stepState === 'q1' && (
-          <form onSubmit={handleContinueToQ2} className="card" style={{ padding: 'var(--space-5)' }}>
+          <form onSubmit={handleContinueToQ2} className="question-card-3d q1-rim">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <span className="badge badge-peach">First instinct · {currentSet.label}</span>
               <span className="text-subtle" style={{ fontSize: 'var(--text-xs)' }}>
@@ -239,7 +262,7 @@ export function DailyExperimentPage({
               </span>
             </div>
 
-            <h1 className="heading-question">{currentSet.q1.prompt}</h1>
+            <ImmersiveQuestion key={`q1-${setIndex}`} text={currentSet.q1.prompt} />
             <p className="text-muted" style={{ marginTop: '12px', fontSize: 'var(--text-body-lg)' }}>
               {currentSet.q1.hint}
             </p>
@@ -288,7 +311,7 @@ export function DailyExperimentPage({
 
         {/* STATE: Question 2 Active */}
         {(stepState === 'q2' || stepState === 'submitting') && (
-          <form onSubmit={handleSubmitSet} className="card" style={{ padding: 'var(--space-5)' }}>
+          <form onSubmit={handleSubmitSet} className="question-card-3d q2-rim">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <span className="badge badge-indigo">Never comes to mind · {currentSet.label}</span>
               <span className="text-subtle" style={{ fontSize: 'var(--text-xs)' }}>
@@ -296,7 +319,7 @@ export function DailyExperimentPage({
               </span>
             </div>
 
-            <h1 className="heading-question">{currentSet.q2.prompt}</h1>
+            <ImmersiveQuestion key={`q2-${setIndex}`} text={currentSet.q2.prompt} />
             <p className="text-muted" style={{ marginTop: '12px', fontSize: 'var(--text-body-lg)' }}>
               {currentSet.q2.hint}
             </p>

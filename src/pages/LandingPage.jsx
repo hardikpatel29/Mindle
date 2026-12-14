@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { HelpCircle, ArrowRight, Flame, Clock, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../components/Logo';
-import { fetchTodayMindle } from '../api/mindleApi';
+import { fetchTodayMindle, trackEvent } from '../api/mindleApi';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -58,6 +58,7 @@ export function LandingPage({
   const streak = Number(localStorage.getItem('mindle_streak') || (todaySubmission ? '1' : '0'));
 
   useEffect(() => {
+    trackEvent('landing_view');
     fetchTodayMindle().then((data) => {
       if (data?.title) {
         setMindleMeta({ title: data.title, date: data.date });
@@ -80,6 +81,7 @@ export function LandingPage({
     if (name.trim()) {
       onStartWithName(name.trim());
     }
+    trackEvent('start_playing');
     onNavigate('experiment');
   };
 
