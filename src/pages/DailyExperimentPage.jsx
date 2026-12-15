@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, CheckCircle2, AlertCircle, RotateCcw, Sparkles, Users, Share2, Clock, Flame } from 'lucide-react';
 import { TODAY_EXPERIMENT } from '../data/mockData';
 import { fetchTodayMindle, saveQ1Answer, submitSetAnswers, trackEvent, getABVariant } from '../api/mindleApi';
+import { trackStartPlaying, trackSubmitAnswer, trackViewResult, trackShareResult } from '../utils/analytics';
 
 const MAX_CHARS = 120;
 
@@ -88,6 +89,7 @@ export function DailyExperimentPage({
     setNameGateError('');
     onSetPlayerName?.(tempName.trim());
     trackEvent('start_playing', mindle.id, currentSet.setNumber);
+    trackStartPlaying(mindle.id, currentSet.setNumber);
     setStepState('q1');
   };
 
@@ -155,6 +157,8 @@ export function DailyExperimentPage({
       });
       trackEvent('submit_answer', mindle.id, currentSet.setNumber);
       trackEvent('view_result', mindle.id, currentSet.setNumber);
+      trackSubmitAnswer(mindle.id, currentSet.setNumber);
+      trackViewResult(mindle.id, currentSet.setNumber);
       setStepState('set-results');
     } catch (err) {
       setInlineError(err.message || 'Could not reach the Mindle server.');
@@ -188,6 +192,7 @@ export function DailyExperimentPage({
     try {
       await navigator.clipboard.writeText(shareText);
       trackEvent('share_result', mindle.id, currentSet.setNumber);
+      trackShareResult(mindle.id, currentSet.setNumber);
       onToast?.('Result copied! Paste it in your group chat.');
     } catch {
       onToast?.('Copy not supported in this browser.', 'error');

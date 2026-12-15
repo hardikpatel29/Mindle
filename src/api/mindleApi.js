@@ -97,7 +97,15 @@ export function getABVariant() {
 }
 
 export function trackEvent(eventName, mindleId = '', setNumber = 0) {
+  const variant = getABVariant();
   try {
+    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+      window.gtag('event', eventName, {
+        mindle_id: mindleId,
+        set_number: setNumber,
+        ab_variant: variant,
+      });
+    }
     fetch(`${API_BASE}/api/track`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -106,7 +114,7 @@ export function trackEvent(eventName, mindleId = '', setNumber = 0) {
         eventName,
         mindleId,
         setNumber,
-        variant: getABVariant(),
+        variant,
       }),
       keepalive: true,
     }).catch(() => {});

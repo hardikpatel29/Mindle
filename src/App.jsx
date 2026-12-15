@@ -15,6 +15,7 @@ import { HowItWorksPage } from './pages/HowItWorksPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AdminPage } from './pages/AdminPage';
 import { AboutPage, PrivacyPage, TermsPage, ContactPage } from './pages/LegalPages';
+import { initGA, pageview } from './utils/analytics';
 
 const HASH_ROUTES = new Set(['admin', 'about', 'privacy', 'terms', 'contact', 'how-it-works']);
 
@@ -51,6 +52,12 @@ export default function App() {
     } else if (window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname);
     }
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'page_view', {
+        page_title: `Mindle - ${page}`,
+        page_path: HASH_ROUTES.has(page) ? `/#${page}` : `/${page === 'landing' ? '' : page}`,
+      });
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -67,6 +74,18 @@ export default function App() {
 
   useEffect(() => {
     document.title = 'Mindle';
+  }, [currentPage]);
+
+  // Initialize Google Analytics once on mount.
+  useEffect(() => {
+    initGA();
+  }, []);
+
+  // Track virtual page views on client-side navigation.
+  useEffect(() => {
+    const path = currentPage === 'landing' ? '/' : `#${currentPage}`;
+    const title = `Mindle · ${currentPage.charAt(0).toUpperCase() + currentPage.slice(1)}`;
+    pageview(path, title);
   }, [currentPage]);
 
   const handleAuthSuccess = ({ name, email }) => {
